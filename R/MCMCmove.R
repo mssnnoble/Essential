@@ -146,7 +146,7 @@ if(SCC==0 & TPSAME ==0)
 
 Out = list()
 Out$OldCG = CG
-  Out$NewCG <- NewCG
+  Out$NewCG <- SortTheCG(NEWLAY(NewCG))
   Out$Ratio <- Ratio
   return(Out)
   }

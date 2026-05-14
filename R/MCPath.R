@@ -5,7 +5,8 @@
 #' @param C collection of maximal cliques
 #' @param J junction tree
 #'
-#' @return L - path from MC containing x1 to MC which intersects with CC2
+#' @return L - path from MC containing x1 to first MC on
+#' junction tree which intersects with CC2
 #'
 #'
 #'@export
@@ -44,7 +45,7 @@ MCPath <- function(x1,CC2,C,J)
   USED <- y1MC[1]
 
     #MCs that have already been dealt with
-  UNUSED <- SEQ[-match(y1MC[1],SEQ)]
+  UNUSED <- sort(setdiff(SEQ,USED))
   #MCs where path hasn't been computed
 
   #initialisation - choose an MC containing x1
@@ -60,12 +61,27 @@ MCPath <- function(x1,CC2,C,J)
   {
     L[[N[i]]]= c(L[[y1MC[1]]],N[i])
   }
+  lnL = length(L)
+  ind = vector(mode="integer",length=0L)
+  for(i in 1:lnL)
+  {
+    a1 = length(intersect(L[[i]],y1MC))
+    a2 = length(intersect(L[[i]],y2MC))
+    ind[i] = 1*(a1 >=1)*(a2 >=1)
+  }
+  if(sum(ind)>=1)
+  {
+    j = which(ind == 1)
+    L = L[[j]]
+    return(L)
+  }
+  if(sum(ind)==0)
+  {
   USED <- c(USED,N)
-  UNUSED <- UNUSED[-match(N,UNUSED)]
+  UNUSED <- sort(setdiff(SEQ,USED))
   SYMM[L[[y1MC[1]]],N] <- 0
   SYMM[N,L[[y1MC[1]]]] <- 0
   #remove edges that have been transversed
-
   repeat
   {
     f = function(j){1*(SYMM[USED[j],]==1)}
@@ -113,12 +129,13 @@ MCPath <- function(x1,CC2,C,J)
     SYMM[USED,N] = 0
     SYMM[N,USED]=0
     USED <- sort(unique(c(USED,N)))
-    UNUSED <- SEQ[-match(N,SEQ)]
+    UNUSED <- sort(setdiff(SEQ,USED))
   }
   if(length(UNUSED) == 0)
   {
     return(L)
     }
+  }
 }
 
 L = Linit(x1,CC2,C,J)

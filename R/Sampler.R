@@ -78,7 +78,8 @@ MCOut[[1]]$NewCG = CGinit
 print(Out$move)
 print("i=")
 print(i)
-   }
+#save(MCOut, file = "my_data.rda")
+    }
 MCOut <- MCOut[2:(N+1)]
 
  return(MCOut)

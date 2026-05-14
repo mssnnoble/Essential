@@ -2,7 +2,9 @@
 % Please edit documentation in R/RMUESameCC.R
 \name{RMUESameCC}
 \alias{RMUESameCC}
-\title{Removes undirected edge where removal does not split the CC into two CCs}
+\title{Removes undirected edge where removal does not split the CC into two CCs
+(edge may be removable - CC is decomposable after removal, or non-removable
+i.e. CC not decomposable after removal)}
 \usage{
 RMUESameCC(CG, x, v, w)
 }
@@ -24,4 +26,6 @@ RMUESameCC(CG, x, v, w)
 }
 \description{
 Removes undirected edge where removal does not split the CC into two CCs
+(edge may be removable - CC is decomposable after removal, or non-removable
+i.e. CC not decomposable after removal)
 }

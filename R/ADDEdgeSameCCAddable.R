@@ -27,7 +27,8 @@
 ADDEdgeSameCCAddable <- function(CG,x,v,w)
 {
   # CG - chain graph object
-  #x = x[1],x[2] - between x[1] and x[2] to be added
+  #x = (x[1],x[2]) - between x[1] and x[2] to be added
+  # either u/d edge x[1] - x[2] or directed x[1] \mapsto B where x[2] in B
   #v[1]=v[2]=v (same layer)
   #w[1] = w[2] = w (same CC) and (x[1],x[2]) undirected edge is addable
 
@@ -35,34 +36,53 @@ ADDEdgeSameCCAddable <- function(CG,x,v,w)
   f <- function(j){length(CG$CC[[j]])}
   f1 <- sapply(1:length(CG$CC),f)
   d = sum(f1)
+#d is number of vertices
 
   Out = list()
   NewCG = CG
 
   lCC2 = length(CG$CC[[w]])
 
-  x2 = match(x[2],CG$CC[[w]])
-  x1 = match(x[1],CG$CC[[w]])
+  y = match(x,CG$CC[[w]])
+  z = sort(y,decreasing = TRUE)
+  x2 = y[2]
+  x1 = y[1]
 
-  #this gets x[1] and x[2] into CC coordinates
+  #y gets x[1] and x[2] into CC coordinates
 
    Cmat <- CG$CCued[[w]]
   CCold <- CG$CC[[w]]
 
   nh = nhd(Cmat)$L
+#gives the neighbours of each vertex (in CC co-ordinates)
 
-  y = match(x,CG$CC[[w]])
-  z = sort(y,decreasing = TRUE)
+
 
 #This algorithm is called if the undirected edge is
 #addable.
 
 #Firstly, find the directed possibilities:
 
-DEPOSSIB = CCWholeSplitADD(x1,x2,Cmat)
+DEPOSSIB = CCWholeSplitADDNEW(x1,x2,Cmat)
+#this gives possible splits to get x1 -> B <- A
+#where x2 in B; A a complete set and at least one
+#immorality is created (so that arrows are compelled).
 
 count = DEPOSSIB$count
 tott = count + 1
+
+#count the number of ways of adding a directed edges x1 -> B <- A
+#for some B such that x[2] in B and some A so that there is at least one immorality
+#tott - the undirected edge can also be added - this is therefore total
+#number of possibilities when (x[1],x[2]) is chosen.
+
+count2 = CCWholeSplitADDNEW(x2,x1,Cmat)$count
+#this is needed for probability of undirected edge; count2 gives total number of
+#possibilities for x[2] -> B <- A if (x[2],x[1]) is chosen
+#undirected is also possible if (x[2],x[1]) is chosen.
+
+tott2 = count2 + 1
+
 whichpick = sample(tott,1)
 
 if(whichpick == tott)
@@ -77,15 +97,12 @@ NewCG$CCued[[w]][z[1],z[2]] <- 1
 
   #now we need to compute the forward and backward proposal probabilities.
 
-   forwardpr = (2/(d*(d-1)))*(1/tott)
+   forwardpr = (1/(d*(d-1)))*((1/tott) + (1/tott2))
 
 
 
-  #now compute reverse probability when undirected edge is added; we suppose
-  #NewCG has been
-  #created by adding an undirected edge. We need the number of ways of
-  #getting new graphs when creating immoralities (that are zapped by
-  #addition of undirected x[1] - x[2])
+  #now compute reverse probability; i.e. starting from graph where undirected
+  #edge has been added, we need the number of graphs possible when it is removed.
 
   f <- function(j){1*(all(x %in% NewCG$CC[[j]]))}
   f1 = sapply(1:length(NewCG$CC),f)
@@ -109,8 +126,8 @@ NewCG$CCued[[w]][z[1],z[2]] <- 1
     new_subsets = lapply(1:length(all_subsets),f)
     totsets = unique(append(totsets,new_subsets))
   }
-count = length(totsets)
-reversepr = (2/d*(d-1))*(1/count)
+counter = length(totsets)
+reversepr = (2/(d*(d-1)))*(1/counter)
 
 ratio = reversepr/forwardpr
 
@@ -119,6 +136,7 @@ ratio = reversepr/forwardpr
 
   return(Out)
 }
+#Now we deal with adding a directed edge.
 if(whichpick <= (tott-1))
 {
   PointOut = DEPOSSIB$CC1[[whichpick]]
@@ -170,12 +188,13 @@ if(whichpick <= (tott-1))
   #after the new layering
 
   NewCG = NEWLAY(NewCG)
+  NewCG = LEGMERGE(NewCG)
   Out$CG = NewCG
 
   #Now we have to compute the ratio of reverse to forward proposal.
 
 
-  CANI <- function(z){CCWholeSplitADD(x1,z,Cmat)$count}
+  CANI <- function(z){CCWholeSplitADDNEW(x1,z,Cmat)$count}
   N = sapply(CC2,CANI)
   sumthis <- sum(1/(N+1))
   forwardpr =(1/(d*(d-1)))*sumthis
@@ -187,11 +206,11 @@ if(whichpick <= (tott-1))
   f1=sapply(1:length(NewCG$CC),f)
   k=which(f1==1)
 
-  frev <- function(z){CCSplit(z,NewCG$CCued[[k]])$count}
+  frev <- function(z){(CCSplitNEWwithA(z,NewCG$CCued[[k]])$count) + (CCSplitNEWwithOUTA(z,NewCG$CCued[[k]])$count)}
   Nrev = sapply(1:length(NewCG$CC[[k]]),frev)
 
 
-  reversepr = (2/(d*(d-1)))*sum(1/Nrev)
+  reversepr = (2/(d*(d-1)))*(sum(1/Nrev))
   Ratio = reversepr/forwardpr
   Out$Ratio= Ratio
   return(Out)

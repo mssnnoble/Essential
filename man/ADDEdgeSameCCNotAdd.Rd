@@ -2,7 +2,7 @@
 % Please edit documentation in R/ADDEdgeSameCCNotAdd.R
 \name{ADDEdgeSameCCNotAdd}
 \alias{ADDEdgeSameCCNotAdd}
-\title{Adding an edge, same CC, if edge is not addable}
+\title{Adding an edge, same CC, if undirected edge is not addable}
 \usage{
 ADDEdgeSameCCNotAdd(CG, x, v, w)
 }

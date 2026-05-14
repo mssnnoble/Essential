@@ -20,12 +20,13 @@ different; v is a positive integer if both are in same layer}
 OUT contains a list where
 \itemize{
 \item OUT$CG is the new essential graph (after x[1] -> S added
-where S is a chosen subset of CC(w[2]))
+where S is a chosen subset of CC(w[2]) which contains x[2] and
+may be the whole of CC(w[2]))
 \item OUT$ratio is ratio of forward proposal probability divided by
 reverse proposal probability
 }
 }
 \description{
 deals with adding directed edge when x[1] and x[2] are from CCs with
-different parent sets.
+different parent sets (so undirected is not possible).
 }

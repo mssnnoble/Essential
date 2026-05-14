@@ -1,4 +1,6 @@
 #'Removes undirected edge where removal does not split the CC into two CCs
+#'(edge may be removable - CC is decomposable after removal, or non-removable
+#'i.e. CC not decomposable after removal)
 #'
 #' @param CG - an essential graph object
 #' @param x = (x[1],x[2]) two vertices in the same CC
@@ -28,7 +30,7 @@ RMUESameCC <- function(CG,x,v,w)
 f <- function(j){length(CG$CC[[j]])}
 f1 <- sapply(1:length(CG$CC),f)
 d = sum(f1)
-
+#d is number of vertices
 
   Out <- list()
 
@@ -160,6 +162,7 @@ old <- length(CG$CC)
   #with TOTPAR)
 
 NewCG <- NEWLAY(NewCG)
+NewCG <- LEGMERGE(NewCG)
 
 #now the forward and reverse probabilities
 
@@ -172,9 +175,9 @@ forwardpr = (2/(d*(d-1)))*(1/POSSIB)
 #note different rules apply if x1 and x2 are in the same CC or
 #different CCs.
 #
-#if they are in the same CC, then the edge is addable - so there
-#is exactly one possible move - add undirected edge. This happens if
-#either (x1,x2) or (x2,x1) are chosen.
+#if they are in the same CC, then the edge is addable. Compute
+# pr choose (x_1,x_2) then choose add u/d edge; also pr choose (x_2,x_1)
+# then choose u/d edge
 #
 #if x1 and x2 are in different CCs in NewCG, these CCs have same
 #parents; TOTPAR for both is CG$TOTPAR[[w]]
@@ -192,7 +195,16 @@ k2 = which(g1==1)
 
 if(k1==k2)
 {
-  reversepr = 2/(d*(d-1))
+  x2 = match(x[2],NewCG$CC[[k1]])
+  x1 = match(x[1],NewCG$CC[[k1]])
+
+  Cmat = NewCG$CCued[[k1]]
+  #note that the undirected edge, having been removed, is addable.
+  count1 = CCWholeSplitADDNEW(x1,x2,Cmat)$count
+  count2 = CCWholeSplitADDNEW(x2,x1,Cmat)$count
+  tott1 = count1 + 1
+  tott2 = count2 + 1
+  reversepr = (1/(d*(d-1)))*((1/tott1) + (1/tott2))
 }
 
 if(k1!=k2)
@@ -201,20 +213,14 @@ if(k1!=k2)
   y2 = match(x[2],NewCG$CC[[k2]])
   Cmat1 = NewCG$CCued[[k1]]
   Cmat2 = NewCG$CCued[[k2]]
-  ANI1 = CCSplit(y1,Cmat1)
-  count1 = ANI1$count
-  ANI2 = CCSplit(y2,Cmat2)
-  count2 = ANI2$count
 
-  f <- function(j){1*(length(ANI1$CC1[[j]])>=1)}
-  f1 <- sapply(1:count1,f)
-  N1 = 1 + sum(f1)
+#an undirected edge was removed; it can be added, so can
+#all splits *with* a non trivial set A.
+  count1 = CCSplitNEWwithA(y1,Cmat1)$count
+  count2 = CCSplitNEWwithA(y2,Cmat2)$count
 
-  #note: with same parents, need non-trivial CC1 to do add directed edge move
-
-  g <- function(j){1*(length(ANI2$CC1[[j]])>=1)}
-  g1 <- sapply(1:count2,g)
-  N2 = 1+sum(g1)
+  N1 = 1 + count1
+  N2 = 1 + count2
 
 reversepr = (1/(d*(d-1)))*((1/N1)+(1/N2))
 }

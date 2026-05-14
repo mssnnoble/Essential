@@ -61,18 +61,12 @@ if(length(CG$CC[[w[2]]])==1)
 
 if(length(CG$CC[[w[2]]]) >=2)
 {
-SPLITIT = CCSplit(x2,Cmat)
+SPLITIT = CCSplitNEWwithA(x2,Cmat)
 count = SPLITIT$count
 
 CC1 = SPLITIT$CC1
-
-f<- function(j){1*(length(CC1[[j]])>=1)}
-f1 <- sapply(1:count,f)
-g1 = which(f1==1)
-CC1 = SPLITIT$CC1[g1]
-CC2 = SPLITIT$CC2[g1]
-CC3 = SPLITIT$CC3[g1]
-count = sum(f1)
+CC2 = SPLITIT$CC2
+CC3 = SPLITIT$CC3
 }
 #recall: if parent sets are the same, we need CC1 non empty to get immoralities
 #to ensure new directed edges don't vanish with legal merge
@@ -162,11 +156,7 @@ if(mark == "u")
 {
   x1 =  match(x[1],CG$CC[[w[1]]])
   Cmat1 = CG$CCued[[w[1]]]
-  SPOP = CCSplit(x1,Cmat1)
-  f <- function(j){1*(length(SPOP$CC1[[j]] >=1))}
-  coo = SPOP$count
-  f1 <- sapply(1:coo,f)
-  cooo = 1+sum(f1)
+  cooo = 1 + (CCSplitNEWwithA(x1,Cmat1)$count)
   forwardpr = (1/(d*(d-1)))*((1/cooo)+(1/(1 + count)))
 
 
@@ -175,6 +165,8 @@ if(mark == "u")
   f <- function(j){1*(all(x %in% NewCG$CC[[j]]))}
   f1 = sapply(1:length(NewCG$CC),f)
   k = which(f1==1)
+  #this gets the CC
+
   MCl = MC(NewCG$CCued[[k]])
   y = match(x,NewCG$CC[[k]])
   g <- function(j){1*(all(y %in% MCl[[j]]))}
@@ -194,25 +186,26 @@ if(mark == "u")
     new_subsets = lapply(1:length(all_subsets),f)
     totsets = unique(append(totsets,new_subsets))
   }
-  count = length(totsets)
-  reversepr = (2/d*(d-1))*(1/count)
+  count2 = length(totsets)
+  reversepr = (2/(d*(d-1)))*(1/count2)
 
 }
 
 if(mark=="d")
 {
-  #can obtain the same graph as a possibility for any x2 in CC2
-  tot = 0
-  for(z in CC2)
-  {
-    hh = CCSplit(z,Cmat)$CC1
-    f <- function(a){1*(length(hh[[a]])>=1)}
-    lspln = length(hh)
-    f1 = sapply(1:lspln,f)
-    suuu = 1 + sum(f1)
-    tot = tot + (1/suuu)
-  }
-forwardpr = (1/(d*(d-1)))*(1/tot)
+  #forward:
+  #we can obtain the same graph as a possibility if we choose (x[1],z) for any z in CC2
+  #same thing - same parents different CCs
+
+
+   hh = function(z){1+(CCSplitNEWwithA(z,Cmat)$count)}
+   f1 = sapply(CC2,hh)
+
+  tot = sum(1/f1)
+
+
+
+  forwardpr = (1/(d*(d-1)))*tot
 
 #now for backward probability. Remove directed edge x[1] -> CC
 #where CC is the CC in NewCG containing x[2]
@@ -222,11 +215,22 @@ f <- function(j){1*(x[2] %in% NewCG$CC[[j]])}
 lll = length(NewCG$CC)
 f1 <- sapply(1:lll,f)
 g1 = which(f1 == 1)[1]
+#this gets the CC
+
+#for each z in NewCG$CC[[g1]], there is a chance of un-doing the move
+#this is one from all the possibilities if (x[1],z) is chosen.
+#also if (z,x[1]) is chosen (when roles get reversed).
+
 N <- vector(mode="integer",length = length(NewCG$CC[[g1]]))
-cc <- function(z){CCSplit(z,NewCG$CCued[[g1]])$count}
+cc <- function(z){
+  hh1 = CCSplitNEWwithOUTA(z,NewCG$CCued[[g1]])$count
+  hh2 = CCSplitNEWwithA(z,NewCG$CCued[[g1]])$count
+  hh3 = hh1 + hh2
+  return(hh3)
+  }
 N = sapply(1:length(NewCG$CC[[g1]]),cc)
 
-reversepr = (1/(d*(d-1)))*(sum(1/N))
+reversepr = (2/(d*(d-1)))*(sum(1/N))
   }
 
 

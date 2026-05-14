@@ -2,7 +2,8 @@
 % Please edit documentation in R/centrescale.R
 \name{centrescale}
 \alias{centrescale}
-\title{Centres and scales a data matrix}
+\title{Centres and scales a data matrix (the 'built in' routine seemed to be
+giving the wrong answer)}
 \usage{
 centrescale(new)
 }
@@ -16,5 +17,6 @@ subtracting column average and dividing through by
 column standard deviation
 }
 \description{
-Centres and scales a data matrix
+Centres and scales a data matrix (the 'built in' routine seemed to be
+giving the wrong answer)
 }

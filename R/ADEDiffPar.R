@@ -1,7 +1,7 @@
 #' Add directed edge, different CCs and different parent sets
 #'
 #'deals with adding directed edge when x[1] and x[2] are from CCs with
-#'different parent sets.
+#'different parent sets (so undirected is not possible).
 #' @param CG - an essential graph object
 #' @param x = (x[1],x[2]) (two vertex labels)
 #' @param v = (v[1],v[2]) (layers of x[1] resp x[2]) if layers
@@ -13,7 +13,8 @@
 #' OUT contains a list where
 #' \itemize{
 #' \item OUT$CG is the new essential graph (after x[1] -> S added
-#' where S is a chosen subset of CC(w[2]))
+#' where S is a chosen subset of CC(w[2]) which contains x[2] and
+#' may be the whole of CC(w[2]))
 #' \item OUT$ratio is ratio of forward proposal probability divided by
 #' reverse proposal probability
 #'}
@@ -92,14 +93,25 @@ if(edgepossib == 0)
 Cmat = CG$CCued[[w[2]]]
 x2 = match(x[2],CG$CC[[w[2]]])
 
-SPLITIT = CCSplit(x2,Cmat)
-count = SPLITIT$count
+SPLITIT1 = CCSplitNEWwithA(x2,Cmat)
+SPLITIT2 = CCSplitNEWwithOUTA(x2,Cmat)
+count = SPLITIT1$count + SPLITIT2$count
 
 whichpick = sample(count,1)
 
-CC1 = SPLITIT$CC1[[whichpick]]
-CC2 = SPLITIT$CC2[[whichpick]]
-CC3 = SPLITIT$CC3[[whichpick]]
+if(whichpick <= SPLITIT1$count)
+{
+CC1 = SPLITIT1$CC1[[whichpick]]
+CC2 = SPLITIT1$CC2[[whichpick]]
+CC3 = SPLITIT1$CC3[[whichpick]]
+}
+
+if(whichpick >= (SPLITIT1$count + 1))
+{
+CC1 = vector(mode="integer", length = 0L)
+CC2 = SPLITIT2$CC2[[whichpick - SPLITIT1$count]]
+CC3 = SPLITIT2$CC3[[whichpick - SPLITIT1$count]]
+}
 
 if(length(CC1)+length(CC3)==0)
 {
@@ -166,8 +178,10 @@ for(j in C3Cl)
   NewCG$TOTPAR[[a+j]] = sort(c(CG$TOTPAR[[w[2]]],CG$CC[[w[2]]][Par[[j]]]))
 
 }
-#note: TOTPARs have to be correct; NEWLAY doesn't use DEex or DEi2ip1
+#note: TOTPARs have to be correct, but DEex and DEi2ip1 don't
+#; NEWLAY doesn't use DEex or DEi2ip1; it generates them from TOTPAR
 NewCG = NEWLAY(NewCG)
+NewCG = LEGMERGE(NewCG)
 }
 
 if(length(CC1)==0 & length(CC3) >= 1)
@@ -201,8 +215,10 @@ if(length(CC1)==0 & length(CC3) >= 1)
 #this is the new graph. We also need the proposal and the reverse-proposal
 #probabilities.
 
+#firstly, forward.
+
 N = vector(mode="integer",length=length(CC2))
-f <- function(z){CCSplit(z,CG$CCued[[w[2]]])$count}
+f <- function(z){CCSplitNEWwithA(z,CG$CCued[[w[2]]])$count + CCSplitNEWwithOUTA(z,CG$CCued[[w[2]]])$count}
 N = sapply(CC2,f)
 
 prprel = (1/(d*(d-1)))*(sum(1/N))
@@ -229,16 +245,16 @@ if(1*(is.list(NewCG$CC)==TRUE))
 f <- function(j){1*(x[2] %in% NewCG$CC[[j]])}
 ln = length(NewCG$CC)
 f1 = sapply(1:ln,f)
-g1 = which(f1==TRUE)[1]
+g1 = which(f1==1)[1]
 }
 if(1*(is.list(NewCG$CC)==FALSE))
 {
   g1==1
 }
 CNewMat = NewCG$CCued[[g1]]
-NC2 = length(NewCG$CC[[g1]])
-g <- function(j){CCSplit(j,CNewMat)$count}
-g1 = sapply(1:NC2,g)
+NC2 = match(CG$CC[[w[2]]][CC2],NewCG$CC[[g1]])
+g <- function(j){CCSplitNEWwithA(j,CNewMat)$count + CCSplitNEWwithOUTA(j,CNewMat)$count}
+g1 = sapply(NC2,g)
 
 reversepr = (2/(d*(d-1)))*sum(1/g1)
 

@@ -1,4 +1,5 @@
-#' Centres and scales a data matrix
+#' Centres and scales a data matrix (the 'built in' routine seemed to be
+#' giving the wrong answer)
 #'
 #' @param new: n by p data set each row is an instantiation of a p-variate
 #' observtion.

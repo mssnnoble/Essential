@@ -111,27 +111,22 @@ F = sign(F)
 
 
 
-  ANI1 = CCSplit(x1,Cmat1)
-  count1 = ANI1$count
-  ANI2 = CCSplit(x2,Cmat2)
-  count2 = ANI2$count
-
-  f <- function(j){1*(length(ANI1$CC1[[j]])>=1)}
-  f1 <- sapply(1:count1,f)
-
-  g <- function(j){1*(length(ANI2$CC1[[j]])>=1)}
-  g1 <- sapply(1:count2,g)
-
-N1 = 1+sum(f1)
-N2 = 1+sum(g1)
+count1 = CCSplitNEWwithA(x1,Cmat1)$count
+count2 = CCSplitNEWwithA(x2,Cmat2)$count
 
 
-   reversepr = (1/(d*(d-1)))*((1/N1)+(1/N2))
+N1 = 1+count1
+N2 = 1+count2
+
+
+reversepr = (1/(d*(d-1)))*((1/N1)+(1/N2))
 
   ratio = reversepr/forwardpr
 
-
+NewCG = NEWLAY(NewCG)
+NewCG = LEGMERGE(NewCG)
     Out$CG <- NewCG
   Out$Ratio <- ratio
    return(Out)
 }
+

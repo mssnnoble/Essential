@@ -1,4 +1,4 @@
-#' Adding an edge, same CC, if edge is not addable
+#' Adding an edge, same CC, if undirected edge is not addable
 #'
 #'This is called from MCMCmove if x[1],x[2] are in the same
 #'CC, there is no edge and the edge not addable.
@@ -54,7 +54,7 @@ ADDEdgeSameCCNotAdd <- function(CG,x,v,w)
 
   Cmat = CG$CCued[[w]]
 
-  ANI = CCWholeSplit(x1,x2,Cmat)
+  ANI = CCWholeSplitNEW(x1,x2,Cmat)
   count = ANI$count
 
   if(count == 0)
@@ -135,7 +135,7 @@ for(j in 1:(nnewCC-1))
   #Now we have to compute the ratio of reverse to forward proposal.
 
 
-  CANI <- function(z){CCWholeSplit(x1,z,Cmat)$count}
+  CANI <- function(z){CCWholeSplitNEW(x1,z,Cmat)$count}
   N = sapply(CC2,CANI)
   sumthis <- sum(1/N)
   forwardpr =(1/(d*(d-1)))*sumthis
@@ -145,9 +145,10 @@ for(j in 1:(nnewCC-1))
 Spr = CG$CC[[w]][CC2]
 f <- function(j){1*(all(Spr %in% NewCG$CC[[j]]))}
 f1=sapply(1:length(NewCG$CC),f)
-k=which(f1==1)
 
-  frev <- function(z){CCSplit(z,NewCG$CCued[[k]])$count}
+k=which(f1==1)[1]
+
+  frev <- function(z){(CCSplitNEWwithA(z,NewCG$CCued[[k]])$count) + (CCSplitNEWwithOUTA(z,NewCG$CCued[[k]])$count)}
   Nrev = sapply(1:length(NewCG$CC[[k]]),frev)
 
 

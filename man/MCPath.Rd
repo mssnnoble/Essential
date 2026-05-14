@@ -16,7 +16,8 @@ MCPath(x1, CC2, C, J)
 \item{J}{junction tree}
 }
 \value{
-L - path from MC containing x1 to MC which intersects with CC2
+L - path from MC containing x1 to first MC on
+junction tree which intersects with CC2
 }
 \description{
 Gives a path on the junction between x1 and CC2

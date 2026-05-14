@@ -76,11 +76,17 @@ RemDE <- function(CG,x,v,w)
 
   if(length(CG$CC[[w[2]]]) >=2)
 {
-  SPLITIT = CCSplit(y,Cmat)
-  CC1 = SPLITIT$CC1
-CC2 = SPLITIT$CC2
-CC3 = SPLITIT$CC3
-count = SPLITIT$count
+  SPLITIT1 = CCSplitNEWwithA(y,Cmat)
+  SPLITIT2 = CCSplitNEWwithOUTA(y,Cmat)
+  f <- function(j){vector(mode="integer",length=0L)}
+  CC1st = lapply(1:length(SPLITIT2$CC2),f)
+
+
+  CC1 = c(SPLITIT1$CC1, CC1st)
+CC2 = c(SPLITIT1$CC2,SPLITIT2$CC2)
+CC3 = c(SPLITIT1$CC3,SPLITIT2$CC3)
+
+count = SPLITIT1$count + SPLITIT2$count
 }
 
 #now select one of the splits at random
@@ -91,7 +97,8 @@ CC1 = CC1[[a]]
 CC2 = CC2[[a]]
 CC3 = CC3[[a]]
 
-S = CG$CC[[w[2]]][CC2]
+REMVERT = CG$CC[[w[2]]][CC2]
+#edge removed from these vertices
 
       if(length(CC1)+length(CC3)==0)
       {
@@ -218,7 +225,7 @@ if(length(CC1)>=1 & length(CC3)>=1)
 }
 
 
-Out$CG = NewCG
+Out$CG = LEGMERGE(NewCG)
 
 #now compute forward and reverse proposal probabilities.
 #forward
@@ -226,14 +233,14 @@ Out$CG = NewCG
 #CC[w_2]. Move is remove part (or all) of this arrow.
 #
 #for forward move, we can obtain this by choosing
-#any (x1,x2) pair where x2 in S
+#any (x1,x2) pair where x2 in REMVERT
 
-N = vector(mode="integer",length=length(S))
-g <- function(z){CCSplit(z,Cmat)$count}
+N = vector(mode="integer",length=length(REMVERT))
+g <- function(z){CCSplitNEWwithA(z,Cmat)$count + CCSplitNEWwithOUTA(z,Cmat)$count}
 N <- sapply(CC2,g)
 Ninv = 1/N
 
-forwardpr = (2/(d*(d-1)))*sum(Ninv)
+forwardpr = (2/(d*(d-1)))*(sum(Ninv))
 
 #Now consider the reverse probability, that of proposing CG from NewCG.
 #Let us locate the NewCG$CC's which contain x[2] and x[1]
@@ -263,8 +270,8 @@ if(k1==k2)
 {
   z1 = match(x[1],NewCG$CC[[k1]])
   #x[1],x[2] both in NewCG$CC[[k1]]
-  set = match(CG$CC[[w[2]]][CC2],NewCG$CC[[k2]])
-  f <- function(z){CCWholeSplit(z1,z,Cmat)$count}
+  set = match(REMVERT,NewCG$CC[[k2]])
+  f <- function(z){CCWholeSplitNEW(z1,z,Cmat)$count}
   f1 <- sapply(set,f)
   reversepr = (1/(d*(d-1)))*(sum(1/f1))
 
@@ -308,24 +315,27 @@ epx1tox2 = edgeposs(NewCG,v1,v2,k1,k2)
 ueposs = 0
 }
 
-f <- function(z){CCSplit(z,Cmat)$count}
-f1 <- sapply(1:nrow(Cmat),f)
-
+settomatch = match(REMVERT,S)
+f <- function(z){CCSplitNEWwithA(z,Cmat)$count}
+f1 <- sapply(settomatch,f)
+g <- function(z){CCSplitNEWwithOUTA(z,Cmat)$count}
+g1 <- sapply(settomatch,g)
+h1 = f1 + g1
 
 if(ueposs == 1)
 {
-  ff1 = 1+f1
+  ff1 = 1+ f1
   reversepr = (1/(d*(d-1)))*(sum(1/(ff1)))
 }
 
 if(ueposs ==0 & epx1tox2 + epx2tox1 ==2)
 {
-  reversepr = (1/(d*(d-1)))*(sum(1/f1))
+  reversepr = (1/(d*(d-1)))*(sum(1/h1))
 }
 
 if(ueposs ==0 & epx1tox2+epx2tox1==1)
 {
-  reversepr = (2/(d*(d-1)))*(sum(1/f1))
+  reversepr = (2/(d*(d-1)))*(sum(1/h1))
   }
 }
 
