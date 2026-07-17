@@ -8,9 +8,9 @@ x[1]-x[2] is addable (i.e. x[1],x[2] are in adjacent MCs on junction tree)}
 CCWholeSplitADDNEW(x1, x2, Cmat)
 }
 \arguments{
-\item{x1}{a vertex which has to be in CC1}
+\item{x1}{a vertex for edge FROM x1 TO B}
 
-\item{x2}{a vertex which has to be in CC2}
+\item{x2}{a vertex which has to be in B}
 
 \item{Cmat}{lower triangular, 1's and 0's, 1's denote undirected
 edges within the chain component.}
@@ -29,9 +29,10 @@ possible split.
 \description{
 This is called from ADDEdgeSameCCAddable for the purpose of finding possible
 splits of a CC into CC2, CC1, CC3 where CC2 is connected and contains x[2],
-CC1 is connected and contains x[1], CC2 connected and contains x[2],
-CC11 is a complete set CC11 where all connections
-between CC11 and CC2 exist, CC11 contains the separator between MC1 and MC2 (MCs
-containing x[1] and x[2] respectively) and also contains other vertices
-CC3 remaining vertices.
+CC1 is the set, containing the complete set (denoted
+CC11) where all connections
+between CC11 and CC2 exist; CC11 must contains the separator between MC1 and MC2
+(MCs containing x[1] and x[2] respectively). It also contains the other vertices
+that do not have arrows pointing into them after compelled edges are directed
+CC3 contains remaining vertices.
 }

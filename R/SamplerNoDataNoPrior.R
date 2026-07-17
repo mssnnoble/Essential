@@ -41,6 +41,7 @@ SamplerNoDataNoPrior <- function(N,d)
     CGOLD = CGPRPN$OldCG
     CGProp = CGPRPN$NewCG
     RatioProp = CGPRPN$Ratio
+    eks = CGPRPN$x
     A = min(1,RatioProp)
     if(is.nan(A)==TRUE)
     {A=1}
@@ -50,7 +51,7 @@ SamplerNoDataNoPrior <- function(N,d)
     Out$OldCG = CGOLD
     Out$RatioProp = RatioProp
     Out$PropCG = CGProp
-
+Out$x = eks
     if(accept <= A)
     {
       Out$move = 1L
@@ -62,6 +63,9 @@ SamplerNoDataNoPrior <- function(N,d)
       Out$NewCG = CGOLD
     }
     MCOut[[i]] = Out
+    #save(MCOut, file="mydata.rda")
+
+
     print(Out$move)
     print("i=")
     print(i)

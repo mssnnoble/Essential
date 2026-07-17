@@ -2,9 +2,11 @@
 % Please edit documentation in R/edgeposs.R
 \name{edgeposs}
 \alias{edgeposs}
-\title{Indicates if directed edge is possible without creating partially directed cycles}
+\title{This algorithm gives YES/NO answer to whether it is possible
+to have a directed edge x[1] -> x[2] without causing partially
+directed cycles when x[1] and x[2] are in different layers.}
 \usage{
-edgeposs(CG, v1, v2, w1, w2)
+edgeposs(CG, v, w)
 }
 \arguments{
 \item{CG}{essential graph object}
@@ -18,8 +20,17 @@ EDGEYES which is 1 if directed edge x[1] to x[2] is possible
 0 otherwise
 }
 \description{
-When x = (x[1],x[2]) is chosen, for x[1] in CC(w1) in layer v1 and
-x[2] in CC(w2) in layer v2, this algorithm tells us if a directed
- edge from x[1] to x[2] is possible without creating a directed cycle
- in the CC DAG.
+This is (of course) possible if v[2] >= v[1] + 1.
+}
+\details{
+For the reverse, i.e. v[1] >= v[2] + 1, we need to compute
+the ancestor vertices of CC(w[1]) that lie in CC(w[2]). Call
+this set AV.
+
+If AV is empty, then answer is YES.
+
+If this set is non-empty, then we compute (A,B) splits; only
+those where AV is a subset of A are permissible (A the extended
+set, including the complete set together with all other vertices
+that are not touched by the Compelled Edges algorithm)
 }

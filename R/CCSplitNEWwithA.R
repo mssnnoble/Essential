@@ -73,6 +73,9 @@ CCSplitNEWwithA <- function(y,Cmat)
 NHD = nhd(Cmat)$L
     nhdy =  nhd(Cmat)$L[[y]]
 
+
+
+
 CmatNhdy = as.matrix(Cmat[nhdy,nhdy,drop=FALSE])
 
 lnhd = length(nhdy)

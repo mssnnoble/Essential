@@ -1,4 +1,4 @@
- #'Removes undirected edge
+#'Removes undirected edge
 #'
 #' @param CG - an essential graph object
 #' @param x = (x[1],x[2]) two vertices in the same CC

@@ -89,6 +89,11 @@ MaCl = MC(Cmat)
   NNewCC = NewCCPar$NNewCC
   Par = NewCCPar$Par
 
+  f <- function(j){1*(all(CC2 %in% NNewCC[[j]]))}
+  f1 <- sapply(1:length(NNewCC),f)
+  a = which(f1==1)
+  Par[[a]] = sort(unique(c(Par[[a]],x1)))
+
   #We now get the total parent sets of the new CCs. PA denotes the parents of the new CCs.
   #Each vertex in a CC has the same parents
 

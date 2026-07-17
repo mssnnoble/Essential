@@ -1,9 +1,21 @@
-#' Indicates if directed edge is possible without creating partially directed cycles
+#' This algorithm gives YES/NO answer to whether it is possible
+#' to have a directed edge x[1] -> x[2] without causing partially
+#' directed cycles when x[1] and x[2] are in different layers.
 #'
-#' When x = (x[1],x[2]) is chosen, for x[1] in CC(w1) in layer v1 and
-#' x[2] in CC(w2) in layer v2, this algorithm tells us if a directed
-#'  edge from x[1] to x[2] is possible without creating a directed cycle
-#'  in the CC DAG.
+#' This is (of course) possible if v[2] >= v[1] + 1.
+#'
+#' For the reverse, i.e. v[1] >= v[2] + 1, we need to compute
+#' the ancestor vertices of CC(w[1]) that lie in CC(w[2]). Call
+#' this set AV.
+#'
+#' If AV is empty, then answer is YES.
+#'
+#' If this set is non-empty, then we compute (A,B) splits; only
+#' those where AV is a subset of A are permissible (A the extended
+#' set, including the complete set together with all other vertices
+#' that are not touched by the Compelled Edges algorithm)
+#'
+#'
 #'
 #' @param CG essential graph object
 #' @param v1, v2 (layers of x[1] resp x[2])
@@ -14,52 +26,48 @@
 #'@export
 
 
-edgeposs <- function(CG,v1,v2,w1,w2)
+edgeposs <- function(CG,v,w)
 {
-  #v1 and v2 respective layers of x[1] and x[2]
-  #w1 and w2 respective CCs of x[1] and x[2]
-  if(v1<=v2)
+  #v[1] and v[2] respective layers of x[1] and x[2]
+  #w[1] and w[2] respective CCs of x[1] and x[2]
+  if(v[1]<=v[2])
   {
     EDGEYES = 1
   }
-if(v1 >= v2+1)
+if(v[1] >= v[2]+1)
 {
   #check if move is possible. In other words, adding
   #the edge does not create a cycle in the DAG of CCs
 
-  CClistt = vector(mode="integer", length = 0L)
-  #list of CCs which are ancestors of w1
-
   vertlist = vector(mode="integer",length = 0L)
-  #list of ancestor vertices of w1
+  #this will be the accumulation of ancestor vertices
+  #of w[1]
 
-  CClistt <- sort(c(CClistt,w1))
-  CClistcurrent <- CClistt
-  vertlist <- sort(c(vertlist,CG$TOTPAR[[w1]]))
+  vertlist = sort(unique(c(vertlist,CG$TOTPAR[[w[1]]])))
 
-  sett = 1:length(CG$CC)
 
-  repeat
+  for(j in 1:(v[1]-v[2]))
   {
-    f <- function(j){1*(length(intersect(vertlist,CG$CC[[j]])) >=1)}
-    f1 = sapply(sett,f)
-    #locate CCs which contain ancestor vertices
+    f <- function(k){1*(length(intersect(CG$CC[[CG$ordlay[[v[1]-j]][k]]],vertlist))>=1)}
+    f1 <- sapply(1:length(CG$ordlay[[v[1]-j]]),f)
+    g1 = which(f1==1)
+    sets = CG$TOTPAR[CG$ordlay[[v[1]-j]][g1]]
+    setstot = Reduce(union,sets)
+    vertlist = sort(unique(c(setstot,vertlist)))
+      }
 
-    f2 = which(f1==1)
+problemset = sort(intersect(vertlist,CG$CC[[w[2]]]))
 
-    CClisttold <- CClistt
-    CClistt <- sort(unique(c(CClisttold,f2)))
-    CClistcurrent = setdiff(CClistt,CClisttold)
-    if(length(CClistcurrent)==0)
-    {
-      break
-    }
-    newvertlist = unlist(CG$TOTPAR[f2])
-    vertlist <- sort(unique(c(vertlist,newvertlist)))
-  }
-
-  EDGEYES =1 - 1*(w2 %in% CClistt)
+if(length(problemset)==0)
+{EDGEYES = 1}
+if(length(problemset) >=1)
+{
+   {EDGEYES = 0}
 }
-return(EDGEYES)
+}
+Out = list()
+Out$EDGEYES = EDGEYES
+Out$problemset = problemset
+return(Out)
 }
 

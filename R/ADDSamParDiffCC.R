@@ -221,11 +221,30 @@ g1 = which(f1 == 1)[1]
 #this is one from all the possibilities if (x[1],z) is chosen.
 #also if (z,x[1]) is chosen (when roles get reversed).
 
+wd1 = function(j){1*(x[1] %in% NewCG$CC[[j]])}
+wd11 = sapply(1:length(NewCG$CC),wd1)
+w1 = which(wd11==1)
+wd2 = function(j){1*(x[2] %in% NewCG$CC[[j]])}
+wd21 = sapply(1:length(NewCG$CC),wd2)
+w2 = which(wd21==1)
+wp = c(w1,w2)
+vd1 = function(j){1*(x[1] %in% NewCG$VIL[[j]])}
+vd11 = sapply(1:length(NewCG$VIL),vd1)
+v1 = which(vd11==1)
+vd2 = function(j){1*(x[2] %in% NewCG$VIL[[j]])}
+vd21 = sapply(1:length(NewCG$VIL),vd2)
+v2 = which(vd21==1)
+vp = c(v1,v2)
+
+sseett = CG$CC[[w[2]]][CC2]
+CC2n = match(sseett,NewCG$CC[[w2]])
+
+addcount = ExtraRemDE(NewCG,x,vp,wp,CC2n)$addcount
 N <- vector(mode="integer",length = length(NewCG$CC[[g1]]))
 cc <- function(z){
   hh1 = CCSplitNEWwithOUTA(z,NewCG$CCued[[g1]])$count
   hh2 = CCSplitNEWwithA(z,NewCG$CCued[[g1]])$count
-  hh3 = hh1 + hh2
+  hh3 = hh1 + hh2 + addcount
   return(hh3)
   }
 N = sapply(1:length(NewCG$CC[[g1]]),cc)

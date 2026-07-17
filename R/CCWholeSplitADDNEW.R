@@ -3,15 +3,16 @@
 #'
 #'This is called from ADDEdgeSameCCAddable for the purpose of finding possible
 #'splits of a CC into CC2, CC1, CC3 where CC2 is connected and contains x[2],
-#'CC1 is connected and contains x[1], CC2 connected and contains x[2],
-#'CC11 is a complete set CC11 where all connections
-#'between CC11 and CC2 exist, CC11 contains the separator between MC1 and MC2 (MCs
-#'containing x[1] and x[2] respectively) and also contains other vertices
-#'CC3 remaining vertices.
+#'CC1 is the set, containing the complete set (denoted
+#'CC11) where all connections
+#'between CC11 and CC2 exist; CC11 must contains the separator between MC1 and MC2
+#'(MCs containing x[1] and x[2] respectively). It also contains the other vertices
+#'that do not have arrows pointing into them after compelled edges are directed
+#'CC3 contains remaining vertices.
 #'
 #'
-#'@param x1 a vertex which has to be in CC1
-#' @param x2 a vertex which has to be in CC2
+#'@param x1 a vertex for edge FROM x1 TO B
+#' @param x2 a vertex which has to be in B
 #' @param Cmat lower triangular, 1's and 0's, 1's denote undirected
 #' edges within the chain component.
 #'
@@ -38,6 +39,8 @@ CCWholeSplitADDNEW <- function(x1,x2,Cmat)
 
   lCC2 = nrow(Cmat)
   ALLCC = seq(1,lCC2)
+
+
   MaCl = MC(Cmat)
   JTr = kruskal(MaCl)
   xx2 = c(x2)
@@ -60,148 +63,210 @@ CCWholeSplitADDNEW <- function(x1,x2,Cmat)
   #3) CC11 is a complete set
   #4) nhd(CC11) does not contain x1
 
-  #CC11 is therefore simply the vertices in
+  #CC11 is therefore a complete set contained in NHDx2
 
   NHDx2 = unlist(nhd(Cmat)$L[x2])
- # f <- function(j){length(intersect(NHDx2,MaCl[[path[j]]]))}
-#  gcl = sapply(1:lep,f)
-#  clind = max(which(gcl ==0))
+  NHDx1 = unlist(nhd(Cmat)$L[x1])
 
-  A11must = intersect(MaCl[[path[1]]],NHDx2)
-  #all A11 must be in the complete set
+  #neighbourhoods of x2 and x1 respectively
 
-  mycls = MaCl[[path[1]]]
-  A12 = sort(setdiff(mycls,A11must))
-  #these vertices must be in set A; edges between these vertices remain
-  #undirected.
+  f <- function(j){1*(x2 %in% MaCl[[j]])}
+  f2 <- sapply(1:length(MaCl),f)
+  g2 = which(f2 == 1)
 
-  A11EXTRA = sort(setdiff(MaCl[[path[lep]]],c(x2,A11must)))
-  #these vertices *can* be in the complete set.
-  # if <x1,x2> is addable, at least one of them must be in the complete set A
-  #for A -> B
+  f <- function(j){1*(x1 %in% MaCl[[j]])}
+  f1 = sapply(1:length(MaCl),f)
+  g1 = which(f1 == 1)
 
-  #now get all the A sets. These are: A12 (mandatory), A11must (mandatory) and
-  #all possible subsets of A11EXTRA (empty set OK, entire set OK)
+    #g1 and g2 respectively give labels of maximal cliques which contain x[1] and
+  #x[2]
 
-  if(length(A11EXTRA)==0)
+#create two sets; firstly must is set of nodes a such that a to x2 gets compelled
+  #by 4-variable structure.
+
+  #mustnot set that should not be in PointOut because this would create immoralities
+  #that don't disappear with the reverse move.
+
+  totvert = sort(intersect(NHDx1,NHDx2))
+
+  #now get all the complete sets which contain set must. For each max clique MC containing x2, get all subsets
+  #of MC without x2 which are not all in neighbourhood of x[1]
+
+  set = list()
+  set[[1]] = seq(0,1)
+  CC1prel = list()
+
+
+  for(j in g2)
+  {
+    vtxs = setdiff(MaCl[[j]],union(x2,NHDx1))
+    #vertices to get subsets of. Subset of a max clique means completeness follows
+    if(length(vtxs)>=1)
+    {
+    stlist = as.matrix(expand.grid(rep(set,length(vtxs))))[-1,,drop=FALSE]
+    #the -1 eliminates the empty set.
+    f <- function(j){sort(unique(vtxs[which(stlist[j,]==1)]))}
+    CC1apd = lapply(1:nrow(stlist),f)
+    CC1prel = c(CC1prel,CC1apd)
+    }
+  }
+mark = vector(mode="integer",length = length(CC1prel))
+  for(j in seq_along(CC1prel))
+  {
+    f <- function(k){sort(intersect(unlist(nhd(Cmat)$L[k]),totvert))}
+    mustsets = lapply(CC1prel[[j]],f)
+    mark[j] = 1*(all(sapply(mustsets,identical,mustsets[[1]])))
+    if(mark[j]==1)
+    {
+      CC1prel[[j]] = sort(unique(c(unlist(CC1prel[[j]]),unlist(mustsets))))
+    }
+  }
+if(sum(mark)==0)
+{CC1prel = list()}
+if(sum(mark)>=1)
+{
+CC1prel = CC1prel[which(mark==1)]
+}
+  #CC1, as it stands, is the list of possible complete sets.
+
+  if(length(CC1prel)==0)
   {
     Out = list()
     Out$count = 0
-    Out$CC1 = list()
-    Out$CC2 = list()
-    Out$CC3 = list()
+    Out$CC1 = vector(mode="integer",length=0L)
+    Out$CC2 = vector(mode="integer",length=0L)
+    Out$CC3 = vector(mode="integer",length=0L)
     return(Out)
   }
-  set = list()
-  set[[1]] = seq(0,1)
-  lnA1 = length(A11EXTRA)
-  all_splits = as.matrix(unname(as.matrix(expand.grid(rep(set,lnA1))))[-1,])
-  #exclude the empty set
 
-  Alist = list()
-  for(i in 1:nrow(all_splits))
-    {
-      aa = A11EXTRA[which(all_splits[i,]==1)]
-      #exclude the empty set
-      Alist[[i]] = sort(c(A11must,A11EXTRA,A12))
-    }
-
-  #this gives the A sets
-
-  #We now have the possible C11 sets (complete). For each possible C11 set, we compute the
-  #possible B sets. These are sets which contain x2, are connected, and C11 is contained
-  #in the neigbours for each vertex of B.
-
-  Blist = list()
-  for(i in 1:nrow(all_splits))
-    {
-      Blist[[i]] = list()
-      Cset = sort(setdiff(Alist[[i]],A12))
-      #this is the complete set
-      Bcand = sort(setdiff(ALLCC,Alist[[i]]))
-      Aneigh = setdiff(Reduce(intersect,nhd(Cmat)$L[Cset]),A12)
-      Bcand = sort(intersect(Bcand,Aneigh))
-
-      #candidates that can be in the set B
-      #B must contain x2
-      #B must be connected
-      #for each b in B, neighbourhood must contain complete set
-      #(which is Cset)
-
-      #Those connected subsets which contain x2 (and only those) are suitable
-
-      lnC4B = length(Bcand)
-      poss_subsets = as.matrix(unname(as.matrix(expand.grid(rep(set,lnC4B))))[-1,])
-      #-1 because we're not allowed the empty set.
-
-      for(j in 1:nrow(poss_subsets))
-      {Blist[[i]][[j]] = Bcand[which(poss_subsets[j,]==1)]}
-      #now remove from the list those that don't contain y
-
-      v = rep(1,length(Blist[[i]]))
-      f<- function(k){1*(x2 %in% as.integer(unlist(Blist[[i]][[k]])))}
-      v = sapply(1:length(v),f)
-      w = which(v==1)
-      Blist[[i]] = Blist[[i]][w]
-      #now remove from the list those that are not connected
-
-      v = rep(1,length(Blist[[i]]))
-      for(k in 1:length(v))
+      CC2prel = list()
+      if(length(CC1prel)>=1)
       {
-        B = Blist[[i]][[k]]
-        MTRXB = as.matrix(Cmat[B,B,drop=FALSE])
-        lE = nrow(MTRXB)
-        Ctrav <- list()
-        Ctrav[[1]] <- MTRXB + t(MTRXB) + diag(lE)
-        if(lE >=2)
-        {
-          for(l in 2:lE){
-            Ctrav[[l]] <- Ctrav[[l-1]] %*% (MTRXB+t(MTRXB))
-          }
-        }
-        Econn <- Reduce('+',Ctrav)
-        Econn <- sign(Econn)
+  for(i in seq_along(CC1prel))
+  {
+    CC2prel[[i]] = list()
+    f <- function(j){nhd(Cmat)$L[[CC1prel[[i]][j]]]}
+    a <- lapply(1:length(CC1prel[[i]]),f)
+    Bfromthis = setdiff(sort(unique(Reduce(union,a))),CC1prel[[i]])
 
-        #Econn[i,k]==1 if and only if i and k are in the same
-        #connected components
-        if(sum(Econn) != lE*lE)
+    #Bfromthis is the list of possible elements that can be in set B
+
+    iind = which(Bfromthis == x2)
+    loB = as.matrix(expand.grid(rep(set,length(Bfromthis))))[-1,,drop=FALSE]
+    g <- function(j){1*(loB[j,iind]==1)}
+    g1 = sapply(1:nrow(loB),g)
+    g2 = which(g1==1)
+    loB = loB[g2,,drop=FALSE]
+    #now we have subsets containing x[2] - next, keep only those which are connected
+
+    cvec = vector(mode="integer",length=length(loB))
+
+    for(k in seq_along(nrow(loB)))
+{
+      B = Bfromthis[which(loB[k,]==1)]
+      MTRXB = as.matrix(Cmat[B,B,drop=FALSE])
+lE = nrow(MTRXB)
+Ctrav <- list()
+Ctrav[[1]] <- MTRXB + t(MTRXB) + diag(lE)
+if(lE >=2)
+{
+  for(l in 2:lE){
+    Ctrav[[l]] <- Ctrav[[l-1]] %*% (MTRXB+t(MTRXB))
+  }
+}
+Econn <- Reduce('+',Ctrav)
+Econn <- sign(Econn)
+
+#Econn[i,k]==1 if and only if i and k are in the same
+#connected components
+if(sum(Econn) != lE*lE)
+{
+  cvec[k]=0
+}
+if(sum(Econn) == lE*lE)
+{
+  cvec[k]=1
+}
+    }
+    keep = which(cvec==1)
+    loB = loB[keep,,drop=FALSE]
+    for(j in seq_along(nrow(loB)))
+    {
+    CC2prel[[i]][[j]] = Bfromthis[which(loB[j,]==1)]
+  }
+}
+# At this stage, we have the complete sets and the corresponding B's.
+
+#We may have to remove some of them from the list. First get the full sets A.
+#The full set A is the complete set, the connected component containing the
+#complete set after B has been removed and also x1 if it isn't in the connected
+#component.
+CC1pp = list()
+CC2pp = list()
+counter=1
+      for(i in seq_along(CC1prel))
+      {
+        for(j in seq_along(CC2prel[[i]]))
         {
-          v[k]=0
+          CC1pp[[counter]]=CC1prel[[i]]
+          CC2pp[[counter]]=CC2prel[[i]][[j]]
+           counter=counter+1
         }
       }
-      keep = which(v==1)
-      Blist[[i]] = Blist[[i]][keep]
-    }
-  #now to get the output
+counter = length(CC1pp)
 
-  f <- function(j){length(Blist[[j]])}
-  a = sapply(1:length(Alist),f)
-  count=sum(a)
 
-  #count gives the total number of legal splits
+#To get the full set A (which doesn't get POINTIN vertices and therefore
+  #isn't touched by Direct Compelled Edges) we remove the link between adjacent MCs
+  #containing x_1 and x_2, compute the connected components. Full set A is union of
+  #connected components containing x1 and those which intersect with A (complete set)
+  #together with x1 and A (if they are in singleton MCs after surgery)
 
-  CC1 <- vector(mode="list",length=count)
-  CC1 <-lapply(CC1,as.integer)
-  CC2 <- vector(mode="list",length=count)
-  CC2 <-lapply(CC2,as.integer)
-  CC3 <- vector(mode="list",length=count)
-  CC3 <-lapply(CC3,as.integer)
-
-  summate = 1
-  for(i in 1:length(Alist)){
-    for(j in 1:length(Blist[[i]]))
-    {CC1[[summate]] = Alist[[i]]
-    CC2[[summate]] = Blist[[i]][[j]]
-    tot = unique(sort(c(CC1[[summate]],CC2[[summate]])))
-    CC3[[summate]] = as.integer(setdiff(ALLCC,tot))
-    summate = summate + 1}
+for(i in seq_along(CC1pp))
+{
+MTRXA = Cmat
+MTRXA[CC2pp[[i]],] = 0
+MTRXA[,CC2pp[[i]]]=0
+MTRXA = MTRXA + diag(nrow(MTRXA))
+Ctrav = list()
+Ctrav[[1]] <- MTRXA
+if(nrow(MTRXA) >=2)
+{
+  for(l in 2:nrow(MTRXA)){
+    Ctrav[[l]] <- Ctrav[[l-1]] %*% (MTRXA + t(MTRXA))
   }
+}
+Econn <- Reduce('+',Ctrav)
+Econn <- sign(Econn)
+
+f <- function(j){which(Econn[j,]==1)}
+ConComp = unique(lapply(1:nrow(Econn),f))
+
+f <- function(j){1*(all(CC1pp[[i]] %in% ConComp[[j]]))}
+f1 = sapply(seq_along(ConComp),f)
+innd = which(f1==1)
+CC1pp[[i]] = sort(unique(c(ConComp[[innd]],c(x1))))
+}
+
+
+#now to get the CC3's
+
+CC3pp = list()
+for(i in seq_along(CC1pp))
+{
+    rem = sort(unique(c(CC1pp[[i]],CC2pp[[i]])))
+    CC3pp[[i]] = setdiff(ALLCC,rem)
+  }
+
+
+ count = length(CC1pp)
 
   Out = list()
   Out$count = count
-  Out$CC1 = CC1
-  Out$CC2 = CC2
-  Out$CC3 = CC3
+  Out$CC1 = CC1pp
+  Out$CC2 = CC2pp
+  Out$CC3 = CC3pp
 
   return(Out)
+}
 }

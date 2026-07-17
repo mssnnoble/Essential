@@ -63,6 +63,7 @@ ADDEdgeSameCCAddable <- function(CG,x,v,w)
 
 #Firstly, find the directed possibilities:
 
+
 DEPOSSIB = CCWholeSplitADDNEW(x1,x2,Cmat)
 #this gives possible splits to get x1 -> B <- A
 #where x2 in B; A a complete set and at least one
@@ -143,10 +144,18 @@ if(whichpick <= (tott-1))
   PointIn = DEPOSSIB$CC2[[whichpick]]
   CC2 = PointIn
 
-  MaCl = MC(Cmat)
-  NewCCPar <- Compelled(Cmat,MaCl,PointOut,PointIn)
+  Cmatst = Cmat
+  Cmatst[z[1],z[2]]=1
+  MaCl = MC(Cmatst)
+
+  NewCCPar <- Compelled(Cmatst,MaCl,PointOut,PointIn)
   NNewCC = NewCCPar$NNewCC
   Par = NewCCPar$Par
+
+  f <- function(j){1*(all(CC2 %in% NNewCC[[j]]))}
+  f1 <- sapply(1:length(NNewCC),f)
+  a = which(f1==1)
+  Par[[a]] = sort(unique(c(Par[[a]],x1)))
 
   #We now get the total parent sets of the new CCs. PA denotes the parents of the new CCs.
   #Each vertex in a CC has the same parents

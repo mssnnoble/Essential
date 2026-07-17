@@ -98,6 +98,7 @@ if(CG$CCued[[w]][z[1],z[2]]==1)
   NEW = RMUE(CG,x,v,w)
   NewCG = NEW$CG
   Ratio = NEW$Ratio
+  eks = x
 }
 if(CG$CCued[[w]][z[1],z[2]]==0)
 {
@@ -108,6 +109,7 @@ if(CG$CCued[[w]][z[1],z[2]]==0)
     NEW = ADDEdgeSameCCAddable(CG,x,v,w)
     NewCG = NEW$CG
     Ratio = NEW$Ratio
+    eks = x
   }
   if(addedgemat(CG$CCued[[w]])[z[1],z[2]]==0)
   {
@@ -115,6 +117,7 @@ if(CG$CCued[[w]][z[1],z[2]]==0)
     NEWCGTHING = ADDEdgeSameCCNotAdd(CG,x,v,w)
     NewCG = NEWCGTHING$CG
     Ratio = NEWCGTHING$Ratio
+    eks = x
   }
 }
 }
@@ -124,6 +127,7 @@ if(SCC==0 & TPSAME==1)
   NEW = ADDSamParDiffCC(CG,x,v,w)
   NewCG = NEW$CG
   Ratio = NEW$Ratio
+  eks = x
 }
 if(SCC==0 & TPSAME ==0)
 {
@@ -134,6 +138,7 @@ if(SCC==0 & TPSAME ==0)
    NEW = RemDE(CG,x,v,w)
    NewCG = NEW$CG
    Ratio = NEW$Ratio
+   eks = x
  }
   if(addremde == 0)
   {
@@ -141,6 +146,7 @@ if(SCC==0 & TPSAME ==0)
     NEW = ADEDiffPar(CG,x,v,w)
     NewCG = NEW$CG
     Ratio = NEW$Ratio
+    eks = x
   }
 }
 
@@ -148,6 +154,7 @@ Out = list()
 Out$OldCG = CG
   Out$NewCG <- SortTheCG(NEWLAY(NewCG))
   Out$Ratio <- Ratio
+  Out$x = eks
   return(Out)
   }
 

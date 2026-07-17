@@ -92,6 +92,7 @@ SamplerData <- function(data,N,theta,alpha,p)
       Out$WholeScore = (LikOld) + (log(ScoreOld))
        }
     MCOut[[i]] = Out
+    #save(MCOut, file="mydata.rda")
     print(Out$move)
     print("i=")
     print(i)

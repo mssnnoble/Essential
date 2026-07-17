@@ -68,8 +68,7 @@ d = sum(f1)
   #directed cycles)
 
 
-
-  f<-function(j){1*(all(y %in% MC[[j]]))}
+f<-function(j){1*(all(y %in% MC[[j]]))}
   f1 <- sapply(1:length(MC),f)
   MCvee <- which(f1==1)
 
@@ -90,6 +89,8 @@ d = sum(f1)
     totsets = unique(append(totsets,new_subsets))
   }
 
+#remember - totsets is NON-immoralities, so empty set means that ALL vee-structures
+  #become immoralities
 #the totsets[[1]] entry adds the case where all vee structures are immoralities.
 
   ln = length(totsets)

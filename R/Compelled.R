@@ -27,11 +27,21 @@ Compelled <- function(Cmat,MC,PointOut,PointIn)
 {
 
 S <- PointIn
+#PointIn will change; S is the original PointIn
+
 len = ncol(Cmat)
 
 f <- function(j){1*(length(intersect(PointIn,MC[[j]]))>=1)}
 f1 <- sapply(1:length(MC),f)
 INTSCL = which(f1==1)
+
+#MCs which intersect original PointIn
+
+f <- function(j){1*(length(intersect(PointOut,MC[[j]]))>=1)}
+f1 <- sapply(seq_along(MC),f)
+INTPO = which(f1==1)
+
+#MCs which intersect original PointOut
 
 JTree <- kruskal(MC)
 
@@ -40,16 +50,56 @@ Par1 <-lapply(Par1,as.integer)
 
 #Par1 is the *within CC* parents of the vertices of the CC.
 
-MCliq = seq(1,length(MC))
+MCliq = seq_along(MC)
 
 neighbours = nhd(Cmat)$L
+
+#note: for x in pointout to y in pointin we get a directed edge ONLY IF
+#there is already an undirected edge in Cmat.
+
+PointOO = matrix(0,length(PointOut),length(PointIn))
+PointOO2 = list()
+
+POIND = seq_along(PointOut)
+SIND = seq_along(S)
+
+for(j in POIND)
+{
+for(k in SIND)
+{
+   PointOO[j,k] = Cmat[max(S[k],PointOut[j]),min(S[k],PointOut[j])]
+}
+}
+
+
+
+for(k in SIND)
+{
+  a = which(PointOO[,k]==1)
+  if(length(a)==0)
+  {PointOO2[[k]] = vector(mode="integer",length=0L)}
+  if(length(a) >=1)
+  {
+  PointOO2[[k]] = PointOut[which(PointOO[,k]==1)]
+  }
+}
+
 Cmat[PointOut,PointIn] <- 0
 Cmat[PointIn,PointOut] <- 0
 POINT = sort(c(PointIn,PointOut))
-for(j in S)
+
+if(length(PointOut)==0)
 {
-  Par1[[j]] =  PointOut
-  for(k in setdiff(neighbours[[j]],POINT))
+  for(j in S)
+  {Par1[[j]] = vector(mode="integer",length=0L)}
+}
+
+if(length(S)>=1)
+{
+for(j in seq_along(S))
+{
+  Par1[[S[j]]] =  PointOO2[[j]]
+  for(k in setdiff(neighbours[[S[j]]],POINT))
   {
     npark = intersect(neighbours[[k]],POINT)
     Par1[[k]] <- unique(sort(c(Par1[[k]],npark)))
@@ -59,11 +109,22 @@ for(j in S)
     POINT <- sort(c(POINT,k))
   }
 }
+}
 
-unused = seq(1,length(MC))
+#We now have the parent sets after the initial round - the parent sets of
+#the PointIn vertices and also any parents in PointIn/PointOut that are
+#neighbours of PointIn union PointOut.
+
+
+unused = seq_along(MC)
 used = vector(mode="integer",length=0L)
 
+#keeping track of Maximal Cliques that have been fully dealt with.
+
 k= INTSCL[1]
+
+#recall INTCL is a list of the max cliques that intersect PointIn
+#k will be the first we deal with.
 
 jt = JTree + t(JTree)
 #symmetrise junction tree matrix to make it easier to see
@@ -86,7 +147,14 @@ repeat
     }
     if(length(intersect(g2,INTSCL))==0)
     {
+      if(length(intersect(g2,INTPO))==0)
+      {
       k = g2[1]
+      }
+      if(length(intersect(g2,INTPO))>=1)
+      {
+        k=intersect(g2,INTPO)[1]
+      }
     }
     #k gives label of an unused MC, which is adjacent to
     #a used MC on some junction tree. We're about to use it

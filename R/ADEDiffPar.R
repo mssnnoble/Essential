@@ -39,7 +39,7 @@ ADEDiffPar <- function(CG,x,v,w)
   #create immoralities x[2] -> S2 <- S1 which are removed when
   #reverse move is applied.
 
-
+DONECCs = 0
 f<-function(j){length(CG$CC[[j]])}
 f1=sapply(1:length(CG$CC),f)
 d=sum(f1)
@@ -50,49 +50,149 @@ NewCG = CG
 
 Out = list()
 
+mark = 0
+edgex1tox2 = 0
+edgex2tox1 = 0
 
-#edgeposs = 1 means that x[1] -> CC[w[2]] can be added without
+#edgex1tox2 = 1 means that x[1] -> x[2] can be added without
 #creating a partially cycle.
-#edgepossrev = 1 means that x[2] -> CC[w[1]] can be added without
+#edgepossx2tox1 = 1 means that x[2] -> x[2] can be added without
 #creating a cycle.
 #NewCG will be output CG
 
 if(length(v)==1)
 {
-  #we had v[1] == v[2] so this was resolved as v = v[1]
-  edgepossib = 1
-  edgepossibrev = 1
+  #hence v[1] == v[2] == (what becomes single value) v
+  edgex1tox2 = 1
+  edgex2tox1 = 1
+
 }
 
 if(length(v)==2)
 {
+#first we need to establish that if (x[2],x[1]) had been chosen whether this would
+#have been admissible - if not they would have been switched.
+
 if(v[1] >= v[2]+1)
 {
-  edgepossibrev = 1
-  edgepossib = edgeposs(CG,v[1],v[2],w[1],w[2])
+  edgex2tox1=1
   }
-
 if(v[2] >= v[1]+1)
 {
-  edgepossib = 1
-  edgepossibrev = edgeposs(CG,v[2],v[1],w[2],w[1])
+edgex1tox2 = 1
+vt = c(v[2],v[1])
+wt = c(w[2],w[1])
+isedgepossrev = edgeposs(CG,vt,wt)
+edgepossibrevPREL = isedgepossrev$EDGEYES
+if(edgepossibrevPREL==1)
+{edgex2tox1 = 1}
+if(edgepossibrevPREL==0)
+{
+  probset = isedgepossrev$problemset
+  Cmat = CG$CCued[[w[1]]]
+  y = match(x[1],CG$CC[[w[1]]])
+  SPLITITrev = CCSplitNEWwithA(y,Cmat)
+  countrev = SPLITITrev$count
+  if(countrev ==0)
+  {edgex2tox1=0}
+  if(countrev >=1)
+  {
+    mpset = match(probset,CG$CC[[w[1]]])
+    f <- function(j){1*(all(mpset %in% SPLITITrev$CC1[[j]]))}
+    f1 = sapply(1:countrev,f)
+    if(sum(f1)==0)
+    {
+      edgex2tox1=0
+    }
+    if(sum(f1)>=1)
+    {
+      edgex2tox1=1
+      }
 }
-
+}
+}
 if(v[1] >= v[2]+1)
 {
-if(edgepossib == 0)
+  edgex2tox1 = 1
+  isedgeposs = edgeposs(CG,v,w)
+  edgepossibPREL = isedgeposs$EDGEYES
+  if(edgepossibPREL==1)
+  {
+    edgex1tox2 = 1
+    }
+  if(edgepossibPREL==0)
+  {
+    #This is the point where we get the splits - and then find out if
+    #the 'problem set' is all contained in a single set A.
+    probset = isedgeposs$problemset
+    Cmat = CG$CCued[[w[2]]]
+    y = match(x[2],CG$CC[[w[2]]])
+    SPLITIT1 = CCSplitNEWwithA(y,Cmat)
+    count = SPLITIT1$count
+    if(count==0)
+    {
+      edgex1tox2=0
+    v = c(v[2],v[1])
+    w = c(w[2],w[1])
+    x = c(x[2],x[1])
+    edgex1tox2=1
+    edgex2tox1=0
+    }
+    if(count >=1)
+    {
+      mtprset = match(probset,CG$CC[[w[2]]])
+      f <- function(j){1*(all(mtprset %in% SPLITIT1$CC1[[j]]))}
+      f1 = sapply(1:count,f)
+      if(sum(f1)==0)
+      {
+        edgex1tox2=0
+        v = c(v[2],v[1])
+        w = c(w[2],w[1])
+        x = c(x[2],x[1])
+        edgex1tox2=1
+        edgex2tox1=0
+        }
+      if(sum(f1)>=1)
+      {
+        DONECCs = 1
+        edgex1tox2=1
+        g1 = which(f1==1)
+        CC1lst = SPLITIT1$CC1[g1]
+        CC2lst = SPLITIT1$CC2[g1]
+        CC3lst = SPLITIT1$CC3[g1]
+        count = sum(f1)
+        whichpick = sample(count,1)
+        CC1 = CC1lst[[whichpick]]
+        CC2 = CC2lst[[whichpick]]
+        CC3 = CC3lst[[whichpick]]
+        mark = 1
+  #now compute the 'forward' probability of this move. It could be done with
+  #(x[1],z) for any choice of z in CC2
+
+  mtprset = match(probset, CG$CC[[w[2]]])
+  g = vector(mode="integer",length = length(CC2))
+  for(z in CC2)
+  {
+  SPLITIT1 = CCSplitNEWwithA(z,Cmat)
+  count = SPLITIT1$count
+  f <- function(j){1*(all(mtprset %in% SPLITIT1$CC1[[j]]))}
+  f1 = sapply(1:count,f)
+  g[match(z,CC2)] = max(1,sum(f1))
+  }
+  forwardpr = (1/(d*(d-1)))*(sum(1/g))
+  #note that we have both x2tox1 and x1tox2 = 1.
+}
+    }
+
+  }
+}
+}
+
+if(DONECCs == 0)
 {
-  v = c(v[2],v[1])
-  w = c(w[2],w[1])
-  x = c(x[2],x[1])
-}
-}
-}
-
-
+  #mark == 0 means that we haven't computed CC1,CC2,CC3 and count yet.
 Cmat = CG$CCued[[w[2]]]
 x2 = match(x[2],CG$CC[[w[2]]])
-
 SPLITIT1 = CCSplitNEWwithA(x2,Cmat)
 SPLITIT2 = CCSplitNEWwithOUTA(x2,Cmat)
 count = SPLITIT1$count + SPLITIT2$count
@@ -112,6 +212,23 @@ CC1 = vector(mode="integer", length = 0L)
 CC2 = SPLITIT2$CC2[[whichpick - SPLITIT1$count]]
 CC3 = SPLITIT2$CC3[[whichpick - SPLITIT1$count]]
 }
+
+N = vector(mode="integer",length=length(CC2))
+f <- function(z){CCSplitNEWwithA(z,CG$CCued[[w[2]]])$count + CCSplitNEWwithOUTA(z,CG$CCued[[w[2]]])$count}
+N = sapply(CC2,f)
+
+prprel = (1/(d*(d-1)))*(sum(1/N))
+if(edgex1tox2 + edgex2tox1 == 2)
+{
+  forwardpr = prprel
+}
+if(edgex1tox2 + edgex2tox1 == 1)
+{
+  forwardpr = 2*prprel
+}
+}
+
+#Now get the new CG
 
 if(length(CC1)+length(CC3)==0)
 {
@@ -208,32 +325,13 @@ if(length(CC1)==0 & length(CC3) >= 1)
     NewCG$DEi2ip1[[j+a]] = CG$CC[[w[2]]]
   }
   NewCG = NEWLAY(NewCG)
+  NewCG = LEGMERGE(NewCG)
 }
 
 
 
-#this is the new graph. We also need the proposal and the reverse-proposal
-#probabilities.
-
-#firstly, forward.
-
-N = vector(mode="integer",length=length(CC2))
-f <- function(z){CCSplitNEWwithA(z,CG$CCued[[w[2]]])$count + CCSplitNEWwithOUTA(z,CG$CCued[[w[2]]])$count}
-N = sapply(CC2,f)
-
-prprel = (1/(d*(d-1)))*(sum(1/N))
-if(edgepossib + edgepossibrev == 2)
-{
-  forwardpr = prprel
-}
-if(edgepossib + edgepossibrev == 1)
-{
-  forwardpr = 2*prprel
-}
-
-
-
-#Now we consider reverse move. Find k such that NewCG$CC[[k]] = CC2
+#this is the new graph. We have the proposal probabilities, now we need the reverse
+#probabilities.   Find k such that NewCG$CC[[k]] = CC2
 #probability of the move is the probability of (a) selecting (x[1],z)
 #(or (z,x[1])) for a z in NewCC[[k]] and (b) conditioned on this selection
 #electing to remove edge from the whole CC.
@@ -253,11 +351,30 @@ if(1*(is.list(NewCG$CC)==FALSE))
 }
 CNewMat = NewCG$CCued[[g1]]
 NC2 = match(CG$CC[[w[2]]][CC2],NewCG$CC[[g1]])
-g <- function(j){CCSplitNEWwithA(j,CNewMat)$count + CCSplitNEWwithOUTA(j,CNewMat)$count}
+
+ww1 <- function(j){1*(x[1] %in% NewCG$CC[[j]])}
+ww11 = sapply(1:length(NewCG$CC),ww1)
+whw1 = which(ww11==1)
+
+ww2 = function(j){1*x[2] %in% NewCG$CC[[j]]}
+ww22= sapply(1:length(NewCG$CC),ww2)
+whw2 = which(ww22==1)
+wp = c(whw1,whw2)
+
+vv1 <- function(j){1*(x[1] %in% NewCG$VIL[[j]])}
+vv11 = sapply(1:length(NewCG$VIL),vv1)
+vhv1 = which(vv11==1)
+
+vv2 = function(j){1*(x[2] %in% NewCG$VIL[[j]])}
+vv22 = sapply(1:length(NewCG$VIL),vv2)
+vhv2 = which(vv22 == 1)
+vp = c(vhv1,vhv2)
+addcount = ExtraRemDE(NewCG,x,vp,wp,NC2)$addcount
+
+g <- function(j){CCSplitNEWwithA(j,CNewMat)$count + CCSplitNEWwithOUTA(j,CNewMat)$count + addcount}
 g1 = sapply(NC2,g)
 
 reversepr = (2/(d*(d-1)))*sum(1/g1)
-
 
 
   ratio = reversepr/forwardpr
